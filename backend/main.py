@@ -85,7 +85,7 @@ def get_game():
 
         game = result.data[0]
 
-        game["title"] = "Тайный Санта"
+        game["title"] = "SANTA_TEST_123"
 
         return game
 
