@@ -100,3 +100,28 @@ def get_game():
             detail="Could not load game"
         )
 
+
+@app.get("/api/participants")
+def get_participants():
+    try:
+        db = get_supabase()
+
+        result = (
+            db.table("participants")
+            .select("id, emoji")
+            .eq("game_id", GAME_ID)
+            .execute()
+        )
+
+        return {
+            "participants": result.data,
+            "count": len(result.data)
+        }
+
+    except Exception as e:
+        print("GET PARTICIPANTS ERROR:", type(e).__name__, str(e))
+
+        raise HTTPException(
+            status_code=500,
+            detail="Could not load participants"
+        )
