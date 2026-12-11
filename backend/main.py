@@ -1,4 +1,3 @@
-
 import os
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -76,4 +75,4 @@ def get_game():
             status_code=500,
             detail="Could not load game"
         )
-, "database": "unavailable"}
+
