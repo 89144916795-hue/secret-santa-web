@@ -87,7 +87,7 @@ def get_game():
 
         if "Р" in title or "С" in title:
             try:
-                game["title"] = title.encode("cp1251").decode("utf-8")
+                game["title"] = title.encode("cp1252").decode("utf-8")
             except (UnicodeEncodeError, UnicodeDecodeError):
                 pass
 
