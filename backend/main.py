@@ -1,9 +1,16 @@
 import os
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from supabase import create_client, Client
 
-app = FastAPI(title="Secret Santa API")
+
+class UTF8JSONResponse(JSONResponse):
+    # Явно указываем кодировку, иначе браузер может показать русский текст кракозябрами
+    media_type = "application/json; charset=utf-8"
+
+
+app = FastAPI(title="Secret Santa API", default_response_class=UTF8JSONResponse)
 
 FRONTEND_ORIGIN = os.getenv(
     "FRONTEND_ORIGIN",
@@ -83,11 +90,7 @@ def get_game():
                 detail="Game not found"
             )
 
-        game = result.data[0]
-
-        game["title"] = "Secret Santa"
-
-        return game
+        return result.data[0]
 
     except HTTPException:
         raise
