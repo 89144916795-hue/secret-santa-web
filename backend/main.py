@@ -39,6 +39,6 @@ def db_check():
         db = get_supabase()
         result = db.table("games").select("id").limit(1).execute()
         return {"status": "connected", "database": "reachable"}
-    except Exception:
-        # Do not expose credentials or internal exception details.
+    except Exception as e:
+        print("DB CHECK ERROR:", type(e).__name__, str(e))
         return {"status": "error", "database": "unavailable"}
