@@ -1,14 +1,62 @@
-# Secret Santa server starter
+# Тайный Санта — как всё устроено и настроено
 
-This is the first deployment step for the Secret Santa web app.
+Сайт: https://89144916795-hue.github.io/secret-santa-web/
+Сервер (API): https://secret-santa-web-0l4y.onrender.com
 
-## Environment variables (set in Render, never commit them)
-- `SUPABASE_URL`: the Supabase project URL
-- `SUPABASE_SERVICE_ROLE_KEY`: the server-only service role key
-- `FRONTEND_ORIGIN`: `https://89144916795-hue.github.io`
+## Файлы
 
-The server uses the service-role key only on Render. Never put it in `index.html`,
-GitHub Pages, or any public repository file.
+- `index.html`, `style.css`, `app.js` — сайт (GitHub Pages).
+- `backend/main.py` — сервер (Render).
+- `backend/schema-updates.sql` — дополнительная защита в базе (Supabase).
+- Картинки `*.png` — оригинальные изображения, не заменять.
 
-The `/health` endpoint checks that the service is running.
-The temporary `/api/db-check` endpoint checks that the server can reach Supabase.
+## Переменные окружения в Render (Environment)
+
+Никогда не добавлять их в файлы репозитория.
+
+| Переменная | Что это |
+|---|---|
+| `SUPABASE_URL` | адрес проекта Supabase (уже есть) |
+| `SUPABASE_SERVICE_ROLE_KEY` | серверный ключ Supabase (уже есть) |
+| `FRONTEND_ORIGIN` | `https://89144916795-hue.github.io` (уже есть) |
+| `APP_SECRET` | **новая.** Длинная случайная строка, минимум 16 символов. Нужна для кодов доступа и входа |
+| `ADMIN_PASSWORD` | **новая.** Пароль организатора, минимум 8 символов |
+
+Важно: **не менять `APP_SECRET` после начала регистрации**, иначе коды участников перестанут подходить.
+
+## Supabase
+
+Один раз выполнить `backend/schema-updates.sql`:
+SQL Editor → New query → вставить содержимое файла → Run.
+
+## Панель организатора
+
+Адрес: https://89144916795-hue.github.io/secret-santa-web/#/admin
+Вход — по паролю `ADMIN_PASSWORD`.
+
+## Как работает игра
+
+- Участник регистрируется и получает личный кабинет. Вернуться в кабинет можно по своему коду (4–6 цифр).
+- Имена участников видит только сервер для жеребьёвки. В ответах сервера их нет ни для участников, ни для организатора.
+- Жеребьёвка проводится один раз, минимум для 3 участников, одним общим кругом: никто не дарит себе, и не бывает пар «друг другу».
+- После жеребьёвки регистрация закрывается, пожелания менять нельзя, открываются получатель и анонимный чат.
+- Чат: у каждого две переписки — со своим получателем (он не знает, кто пишет) и со своим Тайным Сантой.
+- Защита от подбора кодов: после нескольких неудачных попыток вход временно блокируется.
+
+## Сброс после тестов (удаляет ВСЕХ участников, пары и сообщения!)
+
+Только перед началом настоящей игры, в Supabase SQL Editor:
+
+```sql
+delete from messages    where game_id = 'b93906c5-b2e7-4fc6-8899-539c1c6ad261';
+delete from assignments where game_id = 'b93906c5-b2e7-4fc6-8899-539c1c6ad261';
+delete from participants where game_id = 'b93906c5-b2e7-4fc6-8899-539c1c6ad261';
+update games set drawn_at = null, registration_open = true
+  where id = 'b93906c5-b2e7-4fc6-8899-539c1c6ad261';
+```
+
+## Проверка сервера
+
+- `/health` — сервер работает.
+- `/api/db-check` — сервер видит базу.
+- `/api/game` — настройки игры.
