@@ -85,7 +85,7 @@ def get_game():
 
         game = result.data[0]
 
-        game["title"] = "SANTA_TEST_123"
+        game["title"] = "\u0422\u0430\u0439\u043d\u044b\u0439 \u0421\u0430\u043d\u0442\u0430"
 
         return game
 
