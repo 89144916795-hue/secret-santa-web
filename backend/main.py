@@ -25,28 +25,45 @@ def get_supabase() -> Client:
     service_key = os.environ["SUPABASE_SERVICE_ROLE_KEY"]
     return create_client(url, service_key)
 
+
 @app.get("/")
 def root():
-    return {"service": "secret-santa-api", "status": "ok"}
+    return {
+        "service": "secret-santa-api",
+        "status": "ok"
+    }
+
 
 @app.get("/health")
 def health():
     return {"status": "healthy"}
+
 
 @app.get("/api/db-check")
 def db_check():
     try:
         db = get_supabase()
         db.table("games").select("id").limit(1).execute()
-        return {"status": "connected", "database": "reachable"}
+
+        return {
+            "status": "connected",
+            "database": "reachable"
+        }
+
     except Exception as e:
         print("DB CHECK ERROR:", type(e).__name__, str(e))
-        return {"status": "error", "database": "unavailable"}
+
+        return {
+            "status": "error",
+            "database": "unavailable"
+        }
+
 
 @app.get("/api/game")
 def get_game():
     try:
         db = get_supabase()
+
         result = (
             db.table("games")
             .select(
@@ -65,14 +82,24 @@ def get_game():
                 detail="Game not found"
             )
 
-        return result.data[0]
+        game = result.data[0]
+        title = game.get("title", "")
+
+        if "Р" in title or "С" in title:
+            try:
+                game["title"] = title.encode("cp1251").decode("utf-8")
+            except (UnicodeEncodeError, UnicodeDecodeError):
+                pass
+
+        return game
 
     except HTTPException:
         raise
+
     except Exception as e:
         print("GET GAME ERROR:", type(e).__name__, str(e))
+
         raise HTTPException(
             status_code=500,
             detail="Could not load game"
         )
-
