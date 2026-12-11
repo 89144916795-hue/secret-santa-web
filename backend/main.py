@@ -20,6 +20,7 @@ app.add_middleware(
     allow_headers=["Content-Type", "Authorization"],
 )
 
+
 def get_supabase() -> Client:
     url = os.environ["SUPABASE_URL"]
     service_key = os.environ["SUPABASE_SERVICE_ROLE_KEY"]
@@ -83,13 +84,8 @@ def get_game():
             )
 
         game = result.data[0]
-        title = game.get("title", "")
 
-        if "Р" in title or "С" in title:
-            try:
-                game["title"] = title.encode("cp1252").decode("utf-8")
-            except (UnicodeEncodeError, UnicodeDecodeError):
-                pass
+        game["title"] = "Тайный Санта"
 
         return game
 
@@ -103,3 +99,4 @@ def get_game():
             status_code=500,
             detail="Could not load game"
         )
+
