@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#190d0d">
+  <title>Тайный Санта</title>
+  <style>
+    :root { color-scheme: dark; --cream: #f5eadb; --red: #b51f32; }
+    * { box-sizing: border-box; }
+    html, body { min-height: 100%; margin: 0; }
+    body {
+      font-family: Georgia, 'Times New Roman', serif;
+      color: var(--cream);
+      background: #190d0d url('./snowy-car-background.png') center / cover fixed no-repeat;
+    }
+    body::before {
+      content: ""; position: fixed; inset: 0; z-index: -1;
+      background: rgba(12, 5, 7, .66);
+    }
+    .hero {
+      min-height: 100svh; display: grid; place-items: center;
+      padding: 48px 22px; text-align: center; position: relative; isolation: isolate;
+      background: linear-gradient(rgba(12,5,7,.35), rgba(12,5,7,.62)),
+        url('./santa-hero.png') center 38% / cover no-repeat;
+    }
+    .hero::after { content: ""; position: absolute; inset: 0; z-index: -1; background: rgba(10,4,5,.34); }
+    .content { width: min(100%, 900px); text-shadow: 0 3px 22px rgba(0,0,0,.72); }
+    h1 { margin: 0; font-size: clamp(3rem, 10vw, 7.8rem); line-height: .96; letter-spacing: .045em; font-weight: 700; }
+    .subtitle { margin: 26px 0 38px; font-size: clamp(1.05rem, 2.5vw, 1.65rem); letter-spacing: .025em; }
+    .cta {
+      display: inline-block; padding: 17px 30px; border: 1px solid rgba(255,245,230,.8);
+      background: var(--red); color: #fff7eb; text-decoration: none; letter-spacing: .12em;
+      font: 700 .95rem/1.2 Arial, sans-serif; transition: transform .18s ease, background .18s ease;
+      box-shadow: 0 8px 28px rgba(0,0,0,.3);
+    }
+    .cta:hover, .cta:focus-visible { background: #8e1728; transform: translateY(-2px); }
+    @media (prefers-reduced-motion: reduce) { .cta { transition: none; } }
+  </style>
+</head>
+<body>
+  <main class="hero">
+    <div class="content">
+      <h1>ТАЙНЫЙ САНТА</h1>
+      <p class="subtitle">Время дарить чудеса и хранить секреты</p>
+      <a class="cta" href="#" aria-label="Вступить в игру">ВСТУПИТЬ В ИГРУ</a>
+    </div>
+  </main>
+</body>
+</html>
