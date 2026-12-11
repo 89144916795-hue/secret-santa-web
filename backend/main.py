@@ -108,7 +108,7 @@ def get_participants():
 
         result = (
             db.table("participants")
-            .select("id, emoji")
+            .select("id, animal_emoji")
             .eq("game_id", GAME_ID)
             .execute()
         )
