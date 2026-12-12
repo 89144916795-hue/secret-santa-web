@@ -43,13 +43,16 @@ a { color: inherit; }
 
 /* ---------- Экран 1: главная ---------- */
 
+/* Лицо Санты остаётся открытым: надписи внизу, затемнение только под ними */
 .hero {
-  min-height: 100svh; display: grid; place-items: center;
-  padding: 48px 22px; text-align: center; position: relative; isolation: isolate;
-  background: linear-gradient(rgba(12,5,7,.35), rgba(12,5,7,.62)),
-    url('./santa-hero.png') center 38% / cover no-repeat;
+  min-height: 100svh; display: grid; place-items: end center;
+  padding: 48px 22px max(56px, 9svh); text-align: center; position: relative; isolation: isolate;
+  background:
+    linear-gradient(to bottom,
+      rgba(12,5,7,.12) 0%, rgba(12,5,7,.05) 38%,
+      rgba(12,5,7,.6) 64%, rgba(12,5,7,.88) 100%),
+    url('./santa-hero.png') center 50% / cover no-repeat;
 }
-.hero::after { content: ""; position: absolute; inset: 0; z-index: -1; background: rgba(10,4,5,.34); }
 .content { width: min(100%, 900px); text-shadow: 0 3px 22px rgba(0,0,0,.72); }
 h1 { margin: 0; font-size: clamp(3rem, 10vw, 7.8rem); line-height: .96; letter-spacing: .045em; font-weight: 700; }
 .subtitle { margin: 26px 0 38px; font-size: clamp(1.05rem, 2.5vw, 1.65rem); letter-spacing: .025em; }
@@ -249,13 +252,22 @@ input:focus, textarea:focus { outline: 2px solid var(--red); outline-offset: 0; 
 
 .cabinet .paper { width: 100%; }
 
-.symbol-row { display: flex; gap: 18px; justify-content: center; align-items: flex-start; flex-wrap: wrap; margin: 6px 0 22px; }
-.symbol-card { width: 170px; transform: rotate(-3deg); }
+/* Две карточки стопкой: пластинка лежит под символом и выглядывает справа */
+.symbol-stack { position: relative; width: 250px; height: 300px; margin: 8px auto 26px; }
+.symbol-stack .polaroid { position: absolute; }
+.symbol-card { left: 0; top: 0; width: 180px; transform: rotate(-4deg); z-index: 2; }
 .symbol-card .big-emoji {
   aspect-ratio: 4 / 5; display: grid; place-items: center;
   background: var(--cream); font-size: 5rem;
 }
-.vinyl-card { width: 150px; transform: rotate(4deg); margin-top: 18px; }
+.vinyl-card { right: 0; top: 30px; width: 160px; transform: rotate(9deg); z-index: 1; }
+.vinyl-photo { aspect-ratio: 4 / 5; background: var(--dark) url('./christmas-vinyl.png') center / cover no-repeat; }
+@media (min-width: 600px) {
+  .symbol-stack { width: 320px; height: 370px; }
+  .symbol-card { width: 230px; }
+  .symbol-card .big-emoji { font-size: 6.5rem; }
+  .vinyl-card { width: 200px; top: 38px; }
+}
 
 .status-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
 .status-list li {
@@ -269,49 +281,69 @@ input:focus, textarea:focus { outline: 2px solid var(--red); outline-offset: 0; 
 .wish-link { overflow-wrap: anywhere; color: var(--red); }
 
 /* ---------- Экран 5: открытка получателя ---------- */
+/* Оригинальная открытка пользователя целиком. Поверх хоккейных фото — символ
+   получателя, поверх английского текста — письмо на русском.
+   Координаты в процентах от исходной картинки 1199×1495. */
 
-/* Клетчатая ткань — верхняя часть оригинальной открытки пользователя */
-.postcard-scene {
-  position: relative; padding: 64px 14px 28px;
-  background: var(--red-dark);
+.letter-scene {
+  position: relative; width: 100%; aspect-ratio: 1199 / 1495; overflow: hidden;
+  background: var(--dark) url('./recipient-postcard.png') 0 0 / 100% 100% no-repeat;
+  container-type: inline-size;
   box-shadow: 0 18px 50px rgba(0, 0, 0, .45);
 }
-.postcard-scene::before {
-  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 220px;
-  background:
-    linear-gradient(to bottom, rgba(142, 23, 40, 0) 55%, var(--red-dark)),
-    url('./recipient-postcard.png') center top / max(100%, 900px) auto no-repeat;
-}
-@media (min-width: 600px) { .postcard-scene { padding: 90px 46px 46px; } }
 
-.postcard {
-  position: relative; z-index: 1; background: var(--white); color: var(--dark);
-  padding: 26px 20px 30px; box-shadow: 0 14px 40px rgba(0, 0, 0, .4);
+/* Фото в полароидах: левое повёрнуто на −2.5°, правое (чёрно-белое) на +7.5° */
+.letter-photo {
+  position: absolute; display: grid; place-items: center;
+  background: var(--cream); font-size: 11cqw; line-height: 1;
 }
-@media (min-width: 600px) { .postcard { padding: 40px 42px 44px; } }
+.letter-photo-left {
+  left: -0.67%; top: 27.76%; width: 26.86%; height: 22.74%;
+  transform: rotate(-2.5deg);
+}
+.letter-photo-right {
+  left: 68.06%; top: 65.48%; width: 28.36%; height: 21.4%;
+  transform: rotate(7.5deg);
+}
+.letter-photo-right span { filter: grayscale(1) contrast(1.1); }
 
-/* Почтовая марка — фрагмент оригинальной открытки */
-.stamp {
-  position: absolute; top: 14px; right: 12px; width: 120px; height: 92px;
-  background: url('./recipient-postcard.png') -283px -209px / 480px auto no-repeat;
-  mix-blend-mode: multiply; transform: rotate(3deg);
+/* Бумага письма — того же цвета, что и открытка; край повторяет наклон правого полароида */
+.letter-patch {
+  position: absolute; left: 28.77%; top: 51.64%; width: 42.29%; height: 40.54%;
+  filter: blur(.25cqw);
 }
-@media (min-width: 600px) {
-  .stamp { width: 150px; height: 115px; background-position: -354px -261px; background-size: 600px auto; }
+.letter-patch::before {
+  content: ""; position: absolute; inset: 0; background: #e1e1df;
+  clip-path: polygon(0 0, 100% 0, 98% 27.7%, 86.8% 95.4%, 86.8% 100%, 11.8% 100%, 0 92.4%);
 }
 
-.postcard h2 {
-  color: var(--red); margin: 0 0 22px; padding-right: 120px;
-  font-size: clamp(1.6rem, 7vw, 3.2rem); line-height: 1.05; letter-spacing: -.01em;
+.letter-text {
+  position: absolute; left: 30.03%; top: 51.64%; width: 36.7%; height: 40.54%;
+  color: var(--red); text-align: center;
 }
-@media (min-width: 600px) { .postcard h2 { padding-right: 160px; } }
+.letter-text > * { position: absolute; left: 0; right: 0; margin: 0; }
+.letter-head {
+  top: 2.5%; font-size: 4.2cqw; line-height: 1.05; font-weight: 700;
+  letter-spacing: -.03em; white-space: nowrap;
+}
+.letter-wishes {
+  top: 29%; height: 38%; padding: 0 3%; overflow: hidden;
+  font-size: max(11px, 2.75cqw); line-height: 1.45;
+  white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.letter-wishes.clipped {
+  -webkit-mask-image: linear-gradient(to bottom, #000 70%, transparent);
+  mask-image: linear-gradient(to bottom, #000 70%, transparent);
+}
+.letter-link { top: 69%; font-size: max(11px, 2.6cqw); }
+.letter-link a { color: var(--red); }
+.letter-sign {
+  top: 78%; font-size: 3.3cqw; line-height: 1.25; font-style: italic;
+  transform: rotate(-4deg);
+}
 
-.postcard-body { display: flex; gap: 22px; flex-wrap: wrap; align-items: flex-start; }
-.postcard-photo { width: 150px; transform: rotate(-4deg); margin: 4px auto 0; flex: none; }
-.postcard-photo .big-emoji { aspect-ratio: 1; display: grid; place-items: center; background: var(--cream); font-size: 4.6rem; }
-.postcard-text { flex: 1 1 260px; color: var(--red); }
-.postcard-text .wishes-text { color: var(--red); font-size: 1.08rem; }
-.postcard-text .label-small { color: var(--ink-soft); font-size: .9rem; margin: 0 0 6px; }
+.letter-full { margin-top: 16px; }
+.letter-actions { margin-top: 18px; display: flex; justify-content: center; }
 
 /* ---------- Экран 6: чат — бумажные записки ---------- */
 

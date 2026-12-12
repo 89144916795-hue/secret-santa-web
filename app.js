@@ -509,12 +509,12 @@ function renderSymbolTab(body) {
   body.innerHTML = `
     <section class="paper">
       <h2>Мой символ</h2>
-      <div class="symbol-row">
+      <div class="symbol-stack">
+        <figure class="polaroid vinyl-card" aria-hidden="true"><div class="vinyl-photo"></div></figure>
         <figure class="polaroid symbol-card">
           <div class="big-emoji" aria-hidden="true">${esc(me.animal_emoji)}</div>
           <figcaption>${esc(me.animal_name)}</figcaption>
         </figure>
-        <figure class="polaroid vinyl-card"><img src="./christmas-vinyl.png" alt=""></figure>
       </div>
       <ul class="status-list">
         <li><span>Участников</span><span>${game.participants_count} из ${game.max_participants}</span></li>
@@ -633,26 +633,41 @@ function renderRecipientTab(body) {
     return;
   }
 
+  const link = safeUrl(r.wishlist_url);
   body.innerHTML = `
-    <div class="postcard-scene">
-      <article class="postcard">
-        <div class="stamp" aria-hidden="true"></div>
-        <h2>Мой получатель</h2>
-        <div class="postcard-body">
-          <figure class="polaroid postcard-photo">
-            <div class="big-emoji" aria-hidden="true">${esc(r.animal_emoji)}</div>
-            <figcaption>${esc(r.animal_name)}</figcaption>
-          </figure>
-          <div class="postcard-text">
-            <p class="label-small">Пожелания</p>
-            <p class="wishes-text">${esc(r.wishes || '—')}</p>
-            ${safeUrl(r.wishlist_url) ? `<p class="label-small">Вишлист</p><p>${wishlistHtml(r.wishlist_url)}</p>` : ''}
-            <div class="actions"><a class="btn-quiet" href="#/cabinet/chat">НАПИСАТЬ ПОЛУЧАТЕЛЮ</a></div>
-          </div>
-        </div>
-      </article>
-    </div>`;
+    <article class="letter-scene" aria-label="Мой получатель: ${esc(r.animal_name)}">
+      <div class="letter-photo letter-photo-left" aria-hidden="true"><span>${esc(r.animal_emoji)}</span></div>
+      <div class="letter-photo letter-photo-right" aria-hidden="true"><span>${esc(r.animal_emoji)}</span></div>
+      <div class="letter-patch" aria-hidden="true"></div>
+      <div class="letter-text">
+        <h2 class="letter-head">Дорогой Санта,</h2>
+        <p class="letter-wishes" id="letter-wishes">${esc(r.wishes || '—')}</p>
+        ${link ? `<p class="letter-link"><a href="${esc(link)}" target="_blank" rel="noopener noreferrer">Мой вишлист →</a></p>` : ''}
+        <p class="letter-sign">xoxo,<br>${esc(r.animal_name)}</p>
+      </div>
+    </article>
+
+    <section class="paper letter-full" id="letter-full" hidden>
+      <h3>Пожелания полностью</h3>
+      <p class="wishes-text">${esc(r.wishes || '')}</p>
+      ${link ? `<p><span class="muted">Вишлист:</span> ${wishlistHtml(link)}</p>` : ''}
+    </section>
+
+    <div class="letter-actions"><a class="btn" href="#/cabinet/chat">НАПИСАТЬ ПОЛУЧАТЕЛЮ</a></div>`;
+
+  checkLetterOverflow();
 }
+
+// Если пожелания не помещаются на открытке — показываем их целиком под ней
+function checkLetterOverflow() {
+  const wishes = document.getElementById('letter-wishes');
+  const full = document.getElementById('letter-full');
+  if (!wishes || !full) return;
+  const clipped = wishes.scrollHeight > wishes.clientHeight + 1;
+  wishes.classList.toggle('clipped', clipped);
+  full.hidden = !clipped;
+}
+window.addEventListener('resize', checkLetterOverflow);
 
 // ---------- Экран 6: анонимный чат ----------
 
