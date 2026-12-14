@@ -539,9 +539,9 @@ function renderSymbolTab(body) {
 
 function renderWishesTab(body, editing = false) {
   const { me } = state;
-  const drawn = me.game.drawn;
 
-  if (!editing || drawn) {
+  // Пожелания можно менять в любой момент, и до жеребьёвки, и после
+  if (!editing) {
     body.innerHTML = `
       <section class="paper">
         <h2>Мои пожелания</h2>
@@ -549,12 +549,9 @@ function renderWishesTab(body, editing = false) {
         ${me.wishlist_url
           ? `<p><span class="muted">Вишлист:</span> ${wishlistHtml(me.wishlist_url)}</p>`
           : '<p class="muted">Ссылка на вишлист не указана</p>'}
-        ${drawn
-          ? '<p class="muted">После жеребьёвки пожелания менять нельзя</p>'
-          : '<div class="actions"><button class="btn" type="button" id="edit-wishes">РЕДАКТИРОВАТЬ</button></div>'}
+        <div class="actions"><button class="btn" type="button" id="edit-wishes">РЕДАКТИРОВАТЬ</button></div>
       </section>`;
-    const edit = $('#edit-wishes');
-    if (edit) edit.addEventListener('click', () => renderWishesTab(body, true));
+    $('#edit-wishes').addEventListener('click', () => renderWishesTab(body, true));
     return;
   }
 

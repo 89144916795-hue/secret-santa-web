@@ -571,10 +571,8 @@ def update_me(body: WishesBody, me: dict = Depends(current_participant)):
     wishes = clean_text(body.wishes, MAX_WISHES, "Пожелания", required=True)
     wishlist_url = clean_url(body.wishlist_url)
 
+    # Пожелания можно менять и после жеребьёвки — Санта сразу увидит новую версию
     db = get_supabase()
-    if load_game(db).get("drawn_at") is not None:
-        fail(409, "После жеребьёвки пожелания менять нельзя")
-
     db.table("participants").update({
         "wishes": wishes,
         "wishlist_url": wishlist_url,
