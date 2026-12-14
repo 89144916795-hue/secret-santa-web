@@ -409,10 +409,10 @@ def register(body: RegisterBody, request: Request):
     db = get_supabase()
     with game_lock:
         game = load_game(db)
-        if game.get("drawn_at") is not None:
-            fail(409, "Жеребьёвка уже проведена, регистрация закрыта")
+        drawn = game.get("drawn_at") is not None
+        # После жеребьёвки регистрация открыта, только если организатор пустил опоздавшего
         if not game.get("registration_open"):
-            fail(409, "Регистрация закрыта")
+            fail(409, "Жеребьёвка уже проведена, регистрация закрыта" if drawn else "Регистрация закрыта")
 
         rows = load_participants(db, "id, animal_emoji, access_code_hash")
         if len(rows) >= (game.get("max_participants") or 20):
@@ -437,8 +437,51 @@ def register(body: RegisterBody, request: Request):
             print("REGISTER ERROR:", type(e).__name__, str(e))
             fail(500, "Не удалось зарегистрироваться. Попробуйте ещё раз")
 
-    participant_id = result.data[0]["id"]
+        participant_id = result.data[0]["id"]
+
+        if drawn:
+            try:
+                add_to_circle(db, participant_id)
+            except Exception as e:
+                print("LATE JOIN ERROR:", type(e).__name__, str(e))
+                db.table("participants").delete().eq("id", participant_id).execute()
+                fail(500, "Не удалось зарегистрироваться. Попробуйте ещё раз")
+
     return {"token": participant_token(participant_id), **animal_info(emoji)}
+
+
+def add_to_circle(db: Client, new_id: str) -> None:
+    """Встраивает опоздавшего в круг: пара «A дарит B» становится
+    «A дарит новичку, новичок дарит B». Меняется получатель только у A."""
+    pairs = (
+        db.table("assignments").select("id, giver_id, recipient_id")
+        .eq("game_id", GAME_ID).execute()
+    ).data or []
+    if not pairs:
+        raise RuntimeError("no assignments")
+
+    # По возможности выбираем пару, которая ещё не переписывалась
+    messages = (
+        db.table("messages").select("sender_id, recipient_id")
+        .eq("game_id", GAME_ID).execute()
+    ).data or []
+    talked = {frozenset((m["sender_id"], m["recipient_id"])) for m in messages}
+    quiet = [p for p in pairs if frozenset((p["giver_id"], p["recipient_id"])) not in talked]
+    pair = secrets.SystemRandom().choice(quiet or pairs)
+
+    db.table("assignments").update({"recipient_id": new_id}).eq("id", pair["id"]).execute()
+    try:
+        db.table("assignments").insert({
+            "game_id": GAME_ID,
+            "giver_id": new_id,
+            "recipient_id": pair["recipient_id"],
+        }).execute()
+    except Exception:
+        db.table("assignments").update({"recipient_id": pair["recipient_id"]}).eq("id", pair["id"]).execute()
+        raise
+
+    # Место для опоздавшего одно — сразу закрываем
+    db.table("games").update({"registration_open": False}).eq("id", GAME_ID).execute()
 
 
 class LoginBody(BaseModel):
@@ -738,6 +781,28 @@ def update_game(body: GameSettingsBody, _: None = Depends(require_admin)):
 
         if changes:
             db.table("games").update(changes).eq("id", GAME_ID).execute()
+
+    return admin_status(db)
+
+
+class LateJoinBody(BaseModel):
+    open: Optional[bool] = None
+
+
+@app.post("/api/admin/late-join")
+def late_join(body: LateJoinBody, _: None = Depends(require_admin)):
+    """После жеребьёвки: открыть или закрыть регистрацию для одного опоздавшего."""
+    if body.open is None:
+        fail(400, "Нужно указать действие")
+
+    db = get_supabase()
+    with game_lock:
+        game = load_game(db)
+        if game.get("drawn_at") is None:
+            fail(409, "Жеребьёвка ещё не проведена — используйте обычную регистрацию")
+        if body.open and len(load_participants(db, "id")) >= (game.get("max_participants") or 20):
+            fail(409, "Все места уже заняты")
+        db.table("games").update({"registration_open": bool(body.open)}).eq("id", GAME_ID).execute()
 
     return admin_status(db)
 

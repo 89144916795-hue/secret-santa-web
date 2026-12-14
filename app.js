@@ -286,9 +286,12 @@ async function renderRegister() {
   }
 
   let closedText = '';
-  if (game.drawn) closedText = 'Жеребьёвка уже проведена, регистрация закрыта';
-  else if (!game.registration_open) closedText = 'Регистрация закрыта';
-  else if (game.participants_count >= game.max_participants) closedText = 'Все места уже заняты';
+  // После жеребьёвки регистрация открыта, только если организатор пустил опоздавшего
+  if (!game.registration_open) {
+    closedText = game.drawn ? 'Жеребьёвка уже проведена, регистрация закрыта' : 'Регистрация закрыта';
+  } else if (game.participants_count >= game.max_participants) {
+    closedText = 'Все места уже заняты';
+  }
 
   if (closedText) {
     body.innerHTML = `
@@ -918,7 +921,7 @@ function paintAdmin(status) {
     <h2>Панель организатора</h2>
 
     <ul class="status-list">
-      <li><span>Регистрация</span><span>${game.registration_open ? 'открыта' : 'закрыта'}</span></li>
+      <li><span>Регистрация</span><span>${game.registration_open ? (game.drawn ? 'открыта для опоздавшего' : 'открыта') : 'закрыта'}</span></li>
       <li><span>Участников</span><span>${count} из ${game.max_participants}</span></li>
       <li><span>Жеребьёвка</span><span>${game.drawn ? 'проведена' : 'не проведена'}</span></li>
     </ul>
@@ -970,6 +973,16 @@ function paintAdmin(status) {
         : `<p class="muted">Проводится один раз. Нужно минимум 3 участника. После жеребьёвки регистрация закроется.</p>
            <button class="btn" type="button" id="run-draw" ${count < 3 ? 'disabled' : ''}>ПРОВЕСТИ ЖЕРЕБЬЁВКУ</button>`}
     </section>
+
+    ${game.drawn ? `
+    <section class="admin-section">
+      <h3>Опоздавший участник</h3>
+      ${game.registration_open
+        ? `<p>Регистрация открыта для одного опоздавшего. Отправьте ему обычную ссылку на сайт. Как только он зарегистрируется, место закроется.</p>
+           <button class="btn-quiet" type="button" id="late-close">ЗАКРЫТЬ МЕСТО</button>`
+        : `<p class="muted">Опоздавший встанет в круг: у одного случайного участника сменится получатель, у остальных всё останется как есть.</p>
+           <button class="btn" type="button" id="late-open" ${count >= game.max_participants ? 'disabled' : ''}>ПУСТИТЬ ОПОЗДАВШЕГО</button>`}
+    </section>` : ''}
 
     <div class="actions"><button class="btn-quiet" type="button" id="admin-logout">ВЫЙТИ</button></div>`;
 
@@ -1045,6 +1058,31 @@ function paintAdmin(status) {
       }
     });
   }
+
+  const setLateJoin = async (button, open) => {
+    button.disabled = true;
+    try {
+      const fresh = await api('/api/admin/late-join', { method: 'POST', auth: 'admin', body: { open } });
+      toast(open ? 'Регистрация для опоздавшего открыта' : 'Место закрыто');
+      paintAdmin(fresh);
+    } catch (e) {
+      button.disabled = false;
+      handleError(e);
+    }
+  };
+
+  const lateOpen = $('#late-open');
+  if (lateOpen) {
+    lateOpen.addEventListener('click', async () => {
+      const ok = await confirmAction(
+        'Открыть регистрацию для одного опоздавшего? У одного случайного участника сменится получатель.',
+        'ОТКРЫТЬ',
+      );
+      if (ok) setLateJoin(lateOpen, true);
+    });
+  }
+  const lateClose = $('#late-close');
+  if (lateClose) lateClose.addEventListener('click', () => setLateJoin(lateClose, false));
 
   $('#admin-logout').addEventListener('click', () => {
     store.del(ADMIN_KEY);
